@@ -10,6 +10,10 @@ Each aclorf instance reads exactly one log group name from a configuration file 
 
 To serve multiple log groups at the same time, the operator can run a separate aclorf instance for each group on a different localhost port.
 
+## Technology stack
+
+Use Python 3.13 for the service, FastAPI for the HTTP application, and uv to manage the Python environment and dependencies.
+
 ## Proposed transport
 
 Run aclorf independently of the agent and serve MCP over Streamable HTTP on a loopback address, for example `http://127.0.0.1:8081/mcp`. This lets the operator start each instance with its own configuration and AWS credentials before connecting an MCP client.
