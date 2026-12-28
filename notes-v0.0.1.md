@@ -15,21 +15,21 @@ Agreed on MCP over Streamable HTTP. Keep deployment flexible. Codex inside a Com
 <a id="n003"></a>
 ## N003 — Technology stack
 
-The [agreed stack](design.md#technology-stack) includes Python 3.13, uv, FastAPI, Uvicorn, FastMCP from the official MCP Python SDK, and boto3. The connectivity tests covered the HTTP and MCP components. CloudWatch access through boto3 remains untested.
+The [agreed stack](design.md#technology-stack) includes Python 3.13, uv, FastAPI, Uvicorn, FastMCP from the official MCP Python SDK, and boto3. The connectivity tests covered the HTTP and MCP components. The [host test](#n013) verified CloudWatch access through boto3.
 
 <a id="n004"></a>
 ## N004 — Configuration
 
 Agreed on [YAML configuration](design.md#configuration) under `config/`, file selection via `--config`, PyYAML for parsing, and Pydantic for validation and defaults.
 
-The operator currently uses the default profile in `~/.aws/`. Use boto3 discovery by default and support an [independent profile and region overrides](design.md#aws-profile-and-region) per instance.
+The operator currently uses the default profile in `~/.aws/`. Use boto3 discovery by default and support [independent profile and region overrides](design.md#aws-profile-and-region) per instance.
 
-Next, verify live CloudWatch access with [N013](#n013). Define the configuration fields, required values, and defaults for the listener, log group, and operational limits.
+Live CloudWatch access passed in [N013](#n013). The [agreed schema](design.md#configuration-fields) requires only `cloudwatch.log_group` and defaults to `127.0.0.1:8081`. Discuss operational limits separately in [N007](#n007). Next, design the [MCP tools](#n005).
 
 <a id="n005"></a>
 ## N005 — MCP tools
 
-Start with a failed Airflow task. What information does the agent already have? Use that example to define the operations, parameters, and responses needed to find relevant log lines.
+Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. Review the [proposed search_logs tool](design.md#proposed-mcp-tool). Use only CloudWatch filtering in v0.0.1. Verify literal matches within words, punctuation and quotes, and test validation errors for unsupported input. See [N014](#n014) for deferred work.
 
 <a id="n006"></a>
 ## N006 — Security
@@ -39,7 +39,7 @@ Decide how each instance restricts access to authorized clients and protects cre
 <a id="n007"></a>
 ## N007 — Operational limits
 
-Define pagination, response size limits, timeouts, and rate limits.
+Agreed on [configurable page sizes](design.md#page-limits) with a default of 200 events and a maximum of 1,000 by default. Choose a byte limit and oversized-event handling. Test empty pages with continuation cursors and resuming within an AWS page. Define timeouts and rate limits.
 
 <a id="n008"></a>
 ## N008 — Observability and error handling
@@ -83,4 +83,18 @@ Run `uv run experiments/cloudwatch.py "LOG_GROUP_NAME"` on the AWS-enabled host 
 
 The check calls `FilterLogEvents` for the last five minutes, requests at most one event, and discards the response. A successful empty page counts as a pass. This verifies access to that operation on the selected group only.
 
-Offline tests passed for empty and nonempty pages, access denial, and a missing group. Live host verification is pending.
+Offline tests passed for empty and nonempty pages, access denial, and a missing group. The operator reported a successful live host test in `us-east-1` with the MWAA task log group. No profile or region overrides were supplied. This check ran independently of MCP.
+
+<a id="n014"></a>
+## N014 — Possible improvements
+
+Revisit [local stream filtering](design.md#possible-improvements) after v0.0.1 if agents need to find a task across runs without a known run ID. Evaluate sparse pages and extra AWS requests before adding `stream_contains`.
+
+<a id="n015"></a>
+## N015 — CloudWatch search experiment
+
+Run `uv run experiments/search.py "LOG_GROUP_NAME"` on the AWS-enabled host. The [experiment](experiments/search.py) targets two supplied MWAA task streams from 18:31:00 UTC up to 18:32:00 UTC on 2026-12-28. It assumes CloudWatch event times fall in the same minute as the embedded timestamps.
+
+Compare event IDs from AWS searches with expected IDs derived from the two-stream baseline. Only the experiment computes expected matches locally. Check exact and prefix stream selection, two-event pages, literal ASCII substrings, escaping, case sensitivity, and native regex. Stop after 20 pages per query. Report counts and statuses without printing log messages.
+
+Offline simulation passed, including continuation after an empty page. Live AWS verification is pending.
