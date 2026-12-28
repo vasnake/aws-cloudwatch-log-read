@@ -114,7 +114,9 @@ Accept UTC timestamps ending in `Z` with up to millisecond precision. Convert th
 
 #### Message matching
 
-Use [CloudWatch filter patterns](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html) for both modes. Pass `filter_pattern` through unchanged. For `text`, generate a CloudWatch regex enclosed in percent signs, escaping literal metacharacters and delimiters. For example, `foo.bar` must match a literal period. CloudWatch regex supports ASCII hex escapes but excludes multibyte characters. If the literal cannot be represented safely or exceeds the pattern length limit after escaping, return a validation error explaining the limitation. Never silently broaden the search.
+Use [CloudWatch filter patterns](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html) for both modes. Pass `filter_pattern` through unchanged.
+
+For `text`, use the encoding from the [live search experiment](notes-v0.0.1.md#n015). Keep ASCII letters and digits, encode every other ASCII character as `\xHH`, and wrap the result in percent signs. For example, `foo.bar` becomes `%foo\x2Ebar%`. Reject empty or non-ASCII text and patterns longer than 1,024 characters after encoding, including the delimiters. Explain the limitation in the validation error.
 
 #### Stream selection
 
@@ -133,7 +135,6 @@ Cap both event count and serialized output size. If a response ends partway thro
 ## Open questions
 
 - How will each instance restrict access to authorized clients?
-- Which literal searches can safely use [CloudWatch filter patterns](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html) without missing matches?
 - What serialized byte limit and oversized-event behavior should apply?
 
 ## Possible improvements

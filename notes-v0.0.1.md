@@ -29,7 +29,7 @@ Live CloudWatch access passed in [N013](#n013). The [agreed schema](design.md#co
 <a id="n005"></a>
 ## N005 — MCP tools
 
-Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. Review the [proposed search_logs tool](design.md#proposed-mcp-tool). Use only CloudWatch filtering in v0.0.1. Verify literal matches within words, punctuation and quotes, and test validation errors for unsupported input. See [N014](#n014) for deferred work.
+Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. Review the [proposed search_logs tool](design.md#proposed-mcp-tool). Use only CloudWatch filtering in v0.0.1. The [live search experiment](#n015) confirmed the tested ASCII cases. Test validation errors for unsupported input during implementation. See [N014](#n014) for deferred work.
 
 <a id="n006"></a>
 ## N006 — Security
@@ -97,4 +97,15 @@ Run `uv run experiments/search.py "LOG_GROUP_NAME"` on the AWS-enabled host. The
 
 Compare event IDs from AWS searches with expected IDs derived from the two-stream baseline. Only the experiment computes expected matches locally. Check exact and prefix stream selection, two-event pages, literal ASCII substrings, escaping, case sensitivity, and native regex. Stop after 20 pages per query. Report counts and statuses without printing log messages.
 
-Offline simulation passed, including continuation after an empty page. Live AWS verification is pending.
+Offline simulation passed, including continuation after an empty page. The operator reported that all 13 live AWS checks passed. The baseline contained 36 events across two pages.
+
+| Checks | Observed results |
+| --- | --- |
+| Exact stream and attempt prefix | 18 events each |
+| Pagination with a two-event limit | All 36 event IDs recovered across 19 pages |
+| Inside a word and native regex | 4 matches each |
+| Literal dot, quotes and underscore, braces and colon, spaces and punctuation, parentheses | 2 matches each |
+| Timestamp with a plus sign | 10 matches |
+| Case mismatch and literal wildcard | 0 matches each, as expected |
+
+The number of events divided by the page limit cannot predict the final page. Follow continuation tokens until absent. This experiment tested CloudWatch directly. MCP cursor handling and output byte limits still need separate tests.
