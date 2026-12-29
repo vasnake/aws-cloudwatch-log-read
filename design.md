@@ -76,6 +76,8 @@ uv run python -m aclorf --config config/airflow-task.yaml
 
 At startup, parse the selected file with PyYAML's `safe_load()`. Use Pydantic to apply defaults and validate types and constraints before accepting requests.
 
+Treat settings as an immutable snapshot. Reject unknown keys and require native YAML integers for ports and page sizes. Use ports 1 through 65535 and uppercase log levels (`DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`).
+
 ### Configuration fields
 
 | Field | Required | Default |
@@ -101,7 +103,7 @@ cloudwatch:
 
 ### Page limits
 
-Both event counts are configurable per instance. Require positive integers with `default_page_size <= max_page_size`. The defaults are equivalent to the following settings.
+Both event counts are configurable per instance. Require positive integers with `default_page_size <= max_page_size <= 10000` to fit the [FilterLogEvents request limit](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html). The defaults are equivalent to the following settings.
 
 ```yaml
 limits:

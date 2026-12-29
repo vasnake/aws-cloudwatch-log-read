@@ -1,0 +1,20 @@
+# Copy to config/airflow-task.yaml and replace this example group.
+cloudwatch:
+  log_group: airflow-example-Task
+
+# Optional settings below show the defaults.
+server:
+  host: 127.0.0.1
+  port: 8081
+
+limits:
+  default_page_size: 200
+  max_page_size: 1000
+
+logging:
+  level: INFO
+
+# Omit either setting to use boto3 discovery. Keep credentials outside this file.
+# aws:
+#   profile: development
+#   region: us-east-1

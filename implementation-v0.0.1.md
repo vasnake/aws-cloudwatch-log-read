@@ -7,7 +7,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | ID | Task | Depends on | Status |
 | --- | --- | --- | --- |
 | [I001](#i001) | Project setup | — | Done |
-| [I002](#i002) | Configuration | I001 | Planned |
+| [I002](#i002) | Configuration | I001 | Done |
 | [I003](#i003) | Query and response models | I002 | Planned |
 | [I004](#i004) | CloudWatch access | I003 | Planned |
 | [I005](#i005) | Logging and errors | I002 | Planned |
@@ -27,9 +27,11 @@ Verified in a fresh copy using Python 3.13.16. Locked sync, Ruff lint and format
 <a id="i002"></a>
 ## I002 — Configuration
 
-- [ ] Load YAML with PyYAML and validate the [configuration fields](design.md#configuration-fields) with Pydantic. Track a working `config/example.yaml` with a placeholder log group.
-- [ ] Test defaults, independent AWS profile and region overrides, malformed files, missing or blank log groups, wildcard addresses, invalid ports, and inconsistent page limits.
-- [ ] Verify the instance keeps its startup settings when the file changes.
+- [x] Load YAML with PyYAML and validate the [configuration fields](design.md#configuration-fields) with Pydantic. Track a working `config/example.yaml` with a placeholder log group.
+- [x] Test defaults, independent AWS profile and region overrides, malformed files, missing or blank log groups, wildcard addresses, invalid ports, and inconsistent page limits.
+- [x] Verify the instance keeps its startup settings when the file changes.
+
+Verified with pytest, Ruff, and ty. Tests cover the example, defaults, overrides, validation failures, and immutable snapshots after a file change. Server startup integration belongs to I007.
 
 <a id="i003"></a>
 ## I003 — Query and response models
