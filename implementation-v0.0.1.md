@@ -1,0 +1,72 @@
+# aclorf v0.0.1 implementation plan
+
+Deliver one read-only `search_logs` tool over MCP Streamable HTTP. The [design](design.md) defines the service contract. The [task notes](notes-v0.0.1.md) record the experiments behind it.
+
+Keep task IDs stable when editing or reordering the plan. Update the status table as work progresses. Mark a task done when its acceptance criteria pass and record the verification in its section. Include automated tests with each behavior change.
+
+| ID | Task | Depends on | Status |
+| --- | --- | --- | --- |
+| [I001](#i001) | Project setup | — | Planned |
+| [I002](#i002) | Configuration | I001 | Planned |
+| [I003](#i003) | Query and response models | I002 | Planned |
+| [I004](#i004) | CloudWatch access | I003 | Planned |
+| [I005](#i005) | Logging and errors | I002 | Planned |
+| [I006](#i006) | MCP tool | I003, I005 | Planned |
+| [I007](#i007) | Server and startup | I004, I006 | Planned |
+| [I008](#i008) | End-to-end verification and documentation | I007 | Planned |
+
+<a id="i001"></a>
+## I001 — Project setup
+
+- [ ] Create the [repository layout](design.md#project-structure-and-boundaries) for Python 3.13 with uv, a lockfile, and no build backend.
+- [ ] Verify a clean checkout supports `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, and `uv run ty check`.
+- [ ] Run an import smoke test with pytest. Importing aclorf must leave the network and AWS credentials untouched.
+
+<a id="i002"></a>
+## I002 — Configuration
+
+- [ ] Load YAML with PyYAML and validate the [configuration fields](design.md#configuration-fields) with Pydantic. Track a working `config/example.yaml` with a placeholder log group.
+- [ ] Test defaults, independent AWS profile and region overrides, malformed files, missing or blank log groups, wildcard addresses, invalid ports, and inconsistent page limits.
+- [ ] Verify the instance keeps its startup settings when the file changes.
+
+<a id="i003"></a>
+## I003 — Query and response models
+
+- [ ] Validate UTC timestamps, exclusive end, event limits, and mutually exclusive message and stream selectors. Reject any request to override the log group.
+- [ ] Test pure conversions for millisecond bounds, literal ASCII escaping, pattern length after escaping, native filters, and unsupported input. Use the [search experiment](notes-v0.0.1.md#n015) as a source of cases.
+- [ ] Construct [self-contained pages](design.md#response-format) preserving event order, millisecond timestamps, verbatim messages, and a page-local stream dictionary.
+
+<a id="i004"></a>
+## I004 — CloudWatch access
+
+- [ ] Inject a boto3 Logs client and the fixed group. Use Stubber to verify the exact `FilterLogEvents` parameters for unfiltered, literal, native pattern, exact stream, and prefix searches.
+- [ ] Return one AWS page per call. Test unchanged continuation tokens, empty pages with tokens, final pages, and oversized messages without truncation.
+- [ ] Verify SDK failures reach the error handling boundary without exposing credentials or event contents. Run these tests offline.
+
+<a id="i005"></a>
+## I005 — Logging and errors
+
+- [ ] Implement [console logging and tracing](design.md#logging-and-request-tracing) and stable [tool errors](design.md#tool-errors). Test validation failures, denied access, and unexpected failures.
+- [ ] Verify concurrent requests have distinct trace IDs. Match each error ID to its logs and omit IDs from successful responses.
+- [ ] Check INFO summaries and DEBUG parameters. Verify logs exclude credentials, raw cursors, and retrieved event contents.
+
+<a id="i006"></a>
+## I006 — MCP tool
+
+- [ ] Register only `search_logs` with FastMCP. Inject a fake search function to test the tool independently of AWS.
+- [ ] Verify MCP discovery, input validation, successful pages, and structured failures through the SDK. Check that invalid queries never reach the search function.
+- [ ] Verify each request receives its trace ID before validation, including a request missing a required timestamp.
+
+<a id="i007"></a>
+## I007 — Server and startup
+
+- [ ] Wire configuration, logging, boto3, FastMCP, FastAPI, and Uvicorn through `python -m aclorf --config PATH`. Keep synchronous AWS calls off the async event loop.
+- [ ] Test startup, shutdown, and binding failure. Listen only on the configured IP and port with no fallback.
+- [ ] Use an offline MCP client and stubbed AWS calls to verify initialization, discovery, search, pagination, and error handling through the mounted `/mcp` endpoint.
+
+<a id="i008"></a>
+## I008 — End-to-end verification and documentation
+
+- [ ] Run Ruff, ty, and `uv run pytest --cov=aclorf`. Confirm the automated suite needs no live AWS connection.
+- [ ] On the developer host, verify a native Codex client can search the configured group through aclorf and follow a cursor. Record results in the task notes without copying log contents. Earlier [MCP](notes-v0.0.1.md#n012) and [AWS](notes-v0.0.1.md#n013) experiments tested these paths separately.
+- [ ] Update the [README](README.md) with verified setup, startup, client configuration, and trusted-network assumptions. Update the [changelog](CHANGELOG.md) with delivered functionality.

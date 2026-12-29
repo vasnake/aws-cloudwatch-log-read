@@ -55,7 +55,7 @@ Use uv for project management, Ruff for formatting and linting, and ty for type 
 
 Agreed on [pytest, pytest-asyncio, pytest-cov, and botocore Stubber](design.md#testing). Keep automated tests independent of the manual experiments.
 
-Agreed on the [module layout and boundaries](design.md#project-structure-and-boundaries). Keep transformations pure and dependencies explicit so HTTP hosting, MCP tools, and CloudWatch access can be tested independently. The initial design is complete. Next, plan implementation.
+Agreed on the [module layout and boundaries](design.md#project-structure-and-boundaries). Keep transformations pure and dependencies explicit so HTTP hosting, MCP tools, and CloudWatch access can be tested independently. The initial design is complete. Track implementation in the [v0.0.1 plan](implementation-v0.0.1.md).
 
 <a id="n010"></a>
 ## N010 — Streamable HTTP connectivity test
