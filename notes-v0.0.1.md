@@ -94,6 +94,8 @@ Offline tests passed for empty and nonempty pages, access denial, and a missing 
 <a id="n014"></a>
 ## N014 — Possible improvements
 
+Revisit native CloudWatch quoted phrases for `text` after v0.0.1. Extend [N016](#n016) with Unicode, long inputs, embedded double quotes, and backslashes.
+
 Prefer Docker for future deployment. Consider `uv_build` if an installable Python package is needed.
 
 Low priority for future versions — configurable AWS timeouts, custom retry policies, and application-level rate limiting.
@@ -121,3 +123,23 @@ Offline simulation passed, including continuation after an empty page. The opera
 | Case mismatch and literal wildcard | 0 matches each, as expected |
 
 The number of events divided by the page limit cannot predict the final page. Follow continuation tokens until absent. This experiment tested CloudWatch directly. MCP cursor handling still needs a separate test.
+
+<a id="n016"></a>
+## N016 — Quoted phrases versus escaped regex
+
+Run `uv run python -m experiments.compare_patterns "LOG_GROUP_NAME"` from the AWS-enabled host checkout. The [experiment](experiments/compare_patterns.py) uses the [N015](#n015) streams and minute, with optional `--profile`, `--region`, and `--rounds`. It compares a quoted phrase and the production literal regex against event IDs from an unfiltered baseline.
+
+Only time searches when both modes return the expected IDs. Exclude warm-up calls, alternate which mode runs first, and report median elapsed time across all pages per search and total timed API calls. The default is four timed searches per mode per matching case. Retries are disabled. Client timing includes network overhead and cannot establish AWS processing cost.
+
+Offline checks passed for pagination, alternating order, call counts, mismatched IDs, rejected patterns, and output privacy.
+
+Both live runs matched the expected event IDs in all eight cases against the same 36-event baseline, including four inside-word matches for `tepSenso`. Both modes used two calls per positive search and one for the zero-match case.
+
+| Rounds per case and mode | Timed calls per mode | Quoted (ms) | Escaped regex (ms) |
+| --- | ---: | ---: | ---: |
+| 4 | 60 | 555.2 | 536.8 |
+| 10 | 150 | 532.7 | 522.7 |
+
+Times are equal-weight averages of the eight per-case medians. Three cases changed which mode was faster between runs. This small sample gives no performance reason to switch to quoted phrases.
+
+Agreed to keep escaped regex for literal substring searches in v0.0.1. Further evaluation of quoted phrases is deferred to [N014](#n014).

@@ -9,7 +9,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | [I001](#i001) | Project setup | — | Done |
 | [I002](#i002) | Configuration | I001 | Done |
 | [I003](#i003) | Query and response models | I002 | Done |
-| [I004](#i004) | CloudWatch access | I003 | Planned |
+| [I004](#i004) | CloudWatch access | I003 | Done |
 | [I005](#i005) | Logging and errors | I002 | Planned |
 | [I006](#i006) | MCP tool | I003, I005 | Planned |
 | [I007](#i007) | Server and startup | I004, I006 | Planned |
@@ -45,9 +45,11 @@ Verified offline with Ruff, ty, and pytest. The 62-test suite passed, including 
 <a id="i004"></a>
 ## I004 — CloudWatch access
 
-- [ ] Inject a boto3 Logs client and the fixed group. Use Stubber to verify the exact `FilterLogEvents` parameters for unfiltered, literal, native pattern, exact stream, and prefix searches.
-- [ ] Return one AWS page per call. Test unchanged continuation tokens, empty pages with tokens, final pages, and oversized messages without truncation.
-- [ ] Verify SDK failures reach the error handling boundary without exposing credentials or event contents. Run these tests offline.
+- [x] Inject a boto3 Logs client and the fixed group. Use Stubber to verify the exact `FilterLogEvents` parameters for unfiltered, literal, native pattern, exact stream, and prefix searches.
+- [x] Return one AWS page per call. Test unchanged continuation tokens, empty pages with tokens, final pages, and oversized messages without truncation.
+- [x] Verify SDK failures reach the error handling boundary without exposing credentials or event contents. Run these tests offline.
+
+Verified with Ruff, ty, and 72 passing tests with outbound Python socket connections blocked. Stubber checked exact parameters, continuation from an empty page, a 100,000-character payload, and access denial. A simulated connection failure also reached the error boundary. Live integration remains in I008.
 
 <a id="i005"></a>
 ## I005 — Logging and errors

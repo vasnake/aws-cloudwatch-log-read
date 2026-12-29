@@ -4,6 +4,7 @@
 
 ### Added
 
+- Read-only CloudWatch adapter for one configured log group with native pagination and offline SDK tests.
 - Search request validation, CloudWatch time and pattern conversions, and response pages with stream dictionaries.
 - YAML configuration loading with validated, immutable settings and an example configuration.
 - Python 3.13 project setup with locked uv dependencies, Ruff, ty, and a pytest import smoke test.

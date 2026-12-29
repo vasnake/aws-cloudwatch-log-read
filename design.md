@@ -247,6 +247,8 @@ When `search_logs` fails, return an `error` object with a machine-readable `code
 
 ## Possible improvements
 
+Evaluate CloudWatch quoted phrases as an alternative way to implement literal substring searches with `text`. Check whether they support Unicode and longer inputs while preserving literal matching for embedded quotes and backslashes. See the [initial comparison](notes-v0.0.1.md#n016).
+
 If deployment becomes necessary, prefer Docker. If an installable Python package becomes useful, consider `uv_build`.
 
 Custom timeout settings, retry policies, and application-level rate limiting are low priorities for future versions.
