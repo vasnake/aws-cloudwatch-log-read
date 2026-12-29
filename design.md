@@ -22,6 +22,47 @@ To serve multiple log groups at the same time, the operator can run a separate a
 | boto3 | AWS SDK for reading CloudWatch Logs |
 | PyYAML | YAML parsing with `safe_load()` |
 | Pydantic | Configuration validation, constraints, and defaults |
+| Ruff | Formatting and linting |
+| ty | Static type checking |
+
+## Development and startup
+
+Run aclorf directly from the repository root. Keep the application in `aclorf/` with `__main__.py` as its startup module. Use uv to manage dependencies. v0.0.1 needs no build backend or installed console command.
+
+## Project structure and boundaries
+
+Keep the application modules together in `aclorf/`. Use `__init__.py` as a package marker. Importing the package should have no side effects.
+
+| Module | Responsibility |
+| --- | --- |
+| `__main__.py` | Read startup arguments, load settings, create dependencies, and start the service |
+| `config.py` | Read YAML and validate settings with Pydantic |
+| `server.py` | Configure Uvicorn, create the FastAPI app, and mount and manage the MCP application |
+| `tools.py` | Register `search_logs` with FastMCP, call the supplied search function, and translate results and failures into MCP responses |
+| `cloudwatch.py` | Build CloudWatch queries, call the supplied boto3 client, and convert AWS pages into application results |
+| `models.py` | Define request and response data independently of HTTP and MCP |
+| `errors.py` | Define application errors and map failures to stable codes and safe messages |
+| `logging_config.py` | Configure console logging and manage request-scoped trace IDs |
+
+### HTTP and MCP
+
+Uvicorn accepts connections. FastAPI hosts the application and manages its lifetime. FastMCP supplies the Streamable HTTP endpoint and handles MCP initialization, discovery, and tool calls. Follow the [connectivity experiment](experiments/connectivity.py) by mounting the SDK application once and running its session manager within the FastAPI lifespan. The public endpoint is `/mcp`.
+
+Keep HTTP routing out of `tools.py` and tool behavior out of `server.py`. Pass a search function to the tool registration code so tests can substitute a fake. The CloudWatch adapter receives the configured group and client at startup and has no dependency on FastAPI or MCP.
+
+### Implementation principles
+
+Prefer small, typed functions with explicit inputs and return values. Keep transformations such as time conversion, literal escaping, and stream dictionary construction pure. Isolate file access, AWS calls, logging, and server startup from those transformations. Keep request state local and avoid mutable global clients or settings.
+
+Keep dependency and tool configuration in `pyproject.toml`, locked dependencies in `uv.lock`, and the Python version in `.python-version`. Track `config/example.yaml` and exclude local configuration files from Git.
+
+## Testing
+
+Keep automated tests in `tests/` and run them with pytest. Use pytest-asyncio for asynchronous tests and pytest-cov for coverage reporting. Use botocore Stubber to simulate CloudWatch responses and errors so the suite runs without AWS credentials or network access.
+
+Group tests by responsibility in `test_config.py`, `test_cloudwatch.py`, `test_tools.py`, and `test_server.py`. Share fixtures through `conftest.py`. Test pure functions directly, tool behavior with a fake search function, and the mounted endpoint through MCP initialization, discovery, and a tool call.
+
+Keep manual integration experiments in `experiments/`. Run them separately when verifying a particular host, MCP client, or live AWS environment.
 
 ## Configuration
 
@@ -30,7 +71,7 @@ Keep application settings in YAML files under `config/`, with one file per insta
 Select the configuration file at startup with `--config`. For example, the planned command for an Airflow task log instance is
 
 ```bash
-uv run aclorf --config config/airflow-task.yaml
+uv run python -m aclorf --config config/airflow-task.yaml
 ```
 
 At startup, parse the selected file with PyYAML's `safe_load()`. Use Pydantic to apply defaults and validate types and constraints before accepting requests.
@@ -46,6 +87,7 @@ At startup, parse the selected file with PyYAML's `safe_load()`. Use Pydantic to
 | `cloudwatch.log_group` | Yes | None |
 | `limits.default_page_size` | No | 200 events |
 | `limits.max_page_size` | No | 1,000 events |
+| `logging.level` | No | `INFO` |
 
 Omit the entire `server` section to listen on `127.0.0.1:8081`. For the tested Docker setup, override the host with the bridge address and keep the default port.
 
@@ -76,7 +118,7 @@ Set either field independently or both together. For example, an instance can us
 ```yaml
 aws:
   profile: development
-  region: eu-central-1
+  region: us-east-1
 ```
 
 Pass `aws.profile` as `profile_name` and `aws.region` as `region_name` to `boto3.Session`. Use `None` for omitted fields.
@@ -87,13 +129,21 @@ Run aclorf independently of the agent. Serve MCP over Streamable HTTP at `/mcp`.
 
 Choose the listening address to suit the deployment. Clients sharing the host network can use loopback. For a containerized client, the service can listen on the host's Docker bridge address. The address and port used in the [native Codex test](notes-v0.0.1.md#n012) are specific to that environment.
 
+## Security
+
+aclorf v0.0.1 is a local tool for a developer who controls the machine and trusts the clients that can reach the listener. It does not authenticate MCP clients. Any client with network access to the endpoint can request logs, including other containers that can reach a Docker bridge listener.
+
+Bind only to the configured IP address and port, defaulting to `127.0.0.1:8081`. Reject wildcard addresses such as `0.0.0.0` and `::`. If binding fails, stop startup without trying another address or port.
+
+Expose only the read-only `search_logs` tool. Use `FilterLogEvents` with the log group selected at startup. Clients cannot select another group, supply AWS credentials, or invoke write or management operations.
+
 ## Log queries
 
 In v0.0.1, CloudWatch performs all stream and message filtering. aclorf does no local filtering.
 
 Every query requires a UTC start and end time. Apply the range to each event's timestamp, independently of when CloudWatch ingested it. Search the configured group, optionally narrowing the streams. A query may specify a literal substring or a native CloudWatch filter pattern for event messages. Omit both to include all messages in the selected streams and time range.
 
-Return one bounded page per call. Enforce a server-side maximum even when the caller omits a page size. Never return all pages automatically. An empty page can still have a continuation cursor. Only the absence of a cursor signals completion.
+Return one bounded page per call. Enforce a server-side maximum even when the caller omits a page size. Never return all pages automatically. An empty page can still have a continuation cursor. Pagination ends when `next_cursor` is `null`.
 
 ### Proposed MCP tool
 
@@ -110,7 +160,7 @@ Use one tool, `search_logs`, backed by [CloudWatch FilterLogEvents](https://docs
 | `page_size` | Defaults to `limits.default_page_size`. Reject values outside 1 through `limits.max_page_size`. |
 | `cursor` | Omit on the first call. For subsequent calls, repeat the query with the returned cursor. |
 
-Accept UTC timestamps ending in `Z` with up to millisecond precision. Convert the exclusive end to the last included millisecond for CloudWatch. Return events with their timestamp, stream name, and message, plus an opaque `next_cursor` when more results may exist.
+Accept UTC timestamps ending in `Z` with up to millisecond precision. Convert the exclusive end to the last included millisecond for CloudWatch.
 
 #### Message matching
 
@@ -128,15 +178,77 @@ dag_id=compactions/run_id=scheduled__2026-12-28T17_15_00+00_00/task_id=compactio
 
 Use `dag_id=compactions/` as the prefix for all runs of this DAG. The trailing slash prevents matches on longer DAG IDs. A task across runs requires matching inside the stream name because the run ID comes before the task ID. This query is outside the scope of v0.0.1.
 
+#### Response format
+
+Each successful `search_logs` call returns a self-contained JSON page with three fields.
+
+```json
+{
+  "streams": {
+    "1": "dag_id=cold_games_recommendation/run_id=scheduled__2026-12-28T17_15_00+00_00/task_id=watch_step_cold_games_recommendation/attempt=1.log"
+  },
+  "events": [
+    {
+      "timestamp": "2026-12-28T18:31:47.671Z",
+      "stream": 1,
+      "message": "[2026-12-28T18:31:47.671+0000] {baseoperator.py:416} WARNING - EmrStepSensor.execute cannot be called outside TaskInstance!"
+    },
+    {
+      "timestamp": "2026-12-28T18:31:47.693Z",
+      "stream": 1,
+      "message": "[2026-12-28T18:31:47.693+0000] {base.py:84} INFO - Retrieving connection 'aws_default'"
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+- `streams` maps each page-local ID to a full stream name. List each distinct stream once. JSON object keys are strings, so an event with integer `stream` value `1` refers to `streams["1"]`. IDs may change between pages.
+- `events` preserves CloudWatch order. Format the event timestamp in ISO 8601 UTC with millisecond precision. Preserve message text verbatim, including embedded timestamps, whitespace, and line breaks. Omit ingestion times, event IDs, and echoed query parameters.
+- `next_cursor` is an opaque string when more results may exist and `null` at completion. Empty pages use `streams: {}` and `events: []` and still include `next_cursor`.
+
 #### Response limits
 
-Cap both event count and serialized output size. If a response ends partway through an AWS page, preserve the position of the first unreturned event. Forwarding the AWS token alone would skip it.
+In v0.0.1, pass the effective event count as the CloudWatch `limit` and return one complete AWS page per call. CloudWatch applies its native page limits. aclorf adds no byte limit and preserves each message in full.
 
-## Open questions
+Return the AWS `nextToken` unchanged as `next_cursor`, or `null` when absent. On continuation, pass `cursor` back as `nextToken`. This requires no server-side pagination state.
 
-- How will each instance restrict access to authorized clients?
-- What serialized byte limit and oversized-event behavior should apply?
+## AWS requests and rate limiting
+
+In v0.0.1, aclorf uses boto3's timeout and retry behavior without overriding the host's SDK settings. It applies no application-level rate limit.
+
+## Logging and request tracing
+
+Use Python's standard `logging` module and write to the console. At `INFO`, log startup, the listening address and port, the configured log group, and shutdown.
+
+Generate a fresh UUIDv4 as `trace_id` for each incoming MCP request before validation. Include it in every aclorf log entry for that request, including validation failures and AWS errors. Keep the ID scoped to the request so concurrent requests stay distinguishable. Each page request gets its own ID.
+
+At `INFO`, summarize each successful `search_logs` call with the tool name, event count, and elapsed milliseconds. For failed calls, record the error category and elapsed time with the same trace ID.
+
+At `DEBUG`, log the supplied tool parameters, including time bounds, stream selectors, search text or filter pattern, and page size. Escape control characters to keep each record on one line. Log only the presence of a cursor. Search terms may contain sensitive text, so enable DEBUG only when appropriate for the console destination.
+
+Never log AWS credentials or retrieved event contents. Keep SDK wire logging disabled even when aclorf runs at `DEBUG`.
+
+## Tool errors
+
+When `search_logs` fails, return an `error` object with a machine-readable `code`, a concise `message`, and the same `trace_id` recorded in the request logs. Successful responses omit the trace ID.
+
+```json
+{
+  "error": {
+    "code": "AWS_ACCESS_DENIED",
+    "message": "Access denied to the configured log group.",
+    "trace_id": "7f3a9c12-8d41-4e27-a612-39d5f081263b"
+  }
+}
+```
 
 ## Possible improvements
+
+If deployment becomes necessary, prefer Docker. If an installable Python package becomes useful, consider `uv_build`.
+
+Custom timeout settings, retry policies, and application-level rate limiting are low priorities for future versions.
+
+Revisit a configurable response byte limit if large messages consume too much agent context. Before introducing one, decide how to resume within an AWS page without skipping events and how to handle a single event larger than the limit.
 
 A future version could add `stream_contains` to find a task across runs. For example, CloudWatch could narrow the streams to `dag_id=compactions/`, then aclorf could match `tg.check_partition_s3/` within each returned stream name. Local filtering can produce sparse or empty pages, so preserve continuation cursors and bound the number of AWS requests per call.

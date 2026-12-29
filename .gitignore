@@ -224,3 +224,8 @@ __marimo__/
 
 # my
 /.idea/
+
+# Local aclorf configurations
+/config/*.yaml
+/config/*.yml
+!/config/example.yaml

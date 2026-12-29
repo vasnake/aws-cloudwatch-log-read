@@ -31,25 +31,31 @@ Live CloudWatch access passed in [N013](#n013). The [agreed schema](design.md#co
 
 Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. Review the [proposed search_logs tool](design.md#proposed-mcp-tool). Use only CloudWatch filtering in v0.0.1. The [live search experiment](#n015) confirmed the tested ASCII cases. Test validation errors for unsupported input during implementation. See [N014](#n014) for deferred work.
 
+Agreed on [Option B](design.md#response-format). Each page has a stream dictionary, ordered event objects with verbatim messages, and a nullable continuation cursor. Use CloudWatch continuation tokens directly, returning one complete AWS page per call.
+
 <a id="n006"></a>
 ## N006 — Security
 
-Decide how each instance restricts access to authorized clients and protects credentials and sensitive log data.
+Agreed on a [trusted local deployment](design.md#security) without client authentication. Bind only to the selected IP and port. Expose read-only search for the configured group. Test wildcard rejection, binding failures, and the inability to override the group.
 
 <a id="n007"></a>
 ## N007 — Operational limits
 
-Agreed on [configurable page sizes](design.md#page-limits) with a default of 200 events and a maximum of 1,000 by default. Choose a byte limit and oversized-event handling. Test empty pages with continuation cursors and resuming within an AWS page. Define timeouts and rate limits.
+Agreed on [configurable page sizes](design.md#page-limits) with a default of 200 events and a maximum of 1,000 by default. Test empty pages with continuation cursors. Use boto3's existing timeout and retry behavior and apply no rate limit in aclorf. See [N014](#n014) for deferred controls.
 
 <a id="n008"></a>
 ## N008 — Observability and error handling
 
-Decide what aclorf logs for the operator and how it reports errors to agents.
+Agreed on [console logging and request tracing](design.md#logging-and-request-tracing). Default to INFO, include request parameters at DEBUG, and assign each request its own trace ID. [Tool errors](design.md#tool-errors) include a code, message, and trace ID. Test concurrent requests to verify each error carries the ID from its own logs and successful responses omit it.
 
 <a id="n009"></a>
 ## N009 — Project structure and testing
 
-Plan code organization, dependency management, and tests for the service and its access boundaries.
+Use uv for project management, Ruff for formatting and linting, and ty for type checking. [Run from the repository](design.md#development-and-startup) without a build backend or installed console command.
+
+Agreed on [pytest, pytest-asyncio, pytest-cov, and botocore Stubber](design.md#testing). Keep automated tests independent of the manual experiments.
+
+Agreed on the [module layout and boundaries](design.md#project-structure-and-boundaries). Keep transformations pure and dependencies explicit so HTTP hosting, MCP tools, and CloudWatch access can be tested independently. The initial design is complete. Next, plan implementation.
 
 <a id="n010"></a>
 ## N010 — Streamable HTTP connectivity test
@@ -88,6 +94,12 @@ Offline tests passed for empty and nonempty pages, access denial, and a missing 
 <a id="n014"></a>
 ## N014 — Possible improvements
 
+Prefer Docker for future deployment. Consider `uv_build` if an installable Python package is needed.
+
+Low priority for future versions — configurable AWS timeouts, custom retry policies, and application-level rate limiting.
+
+Consider response byte limits after v0.0.1 if large events cause context problems. Account for oversized events and pagination within an AWS page.
+
 Revisit [local stream filtering](design.md#possible-improvements) after v0.0.1 if agents need to find a task across runs without a known run ID. Evaluate sparse pages and extra AWS requests before adding `stream_contains`.
 
 <a id="n015"></a>
@@ -108,4 +120,4 @@ Offline simulation passed, including continuation after an empty page. The opera
 | Timestamp with a plus sign | 10 matches |
 | Case mismatch and literal wildcard | 0 matches each, as expected |
 
-The number of events divided by the page limit cannot predict the final page. Follow continuation tokens until absent. This experiment tested CloudWatch directly. MCP cursor handling and output byte limits still need separate tests.
+The number of events divided by the page limit cannot predict the final page. Follow continuation tokens until absent. This experiment tested CloudWatch directly. MCP cursor handling still needs a separate test.
