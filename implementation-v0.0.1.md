@@ -6,7 +6,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 
 | ID | Task | Depends on | Status |
 | --- | --- | --- | --- |
-| [I001](#i001) | Project setup | — | Planned |
+| [I001](#i001) | Project setup | — | Done |
 | [I002](#i002) | Configuration | I001 | Planned |
 | [I003](#i003) | Query and response models | I002 | Planned |
 | [I004](#i004) | CloudWatch access | I003 | Planned |
@@ -18,9 +18,11 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 <a id="i001"></a>
 ## I001 — Project setup
 
-- [ ] Create the [repository layout](design.md#project-structure-and-boundaries) for Python 3.13 with uv, a lockfile, and no build backend.
-- [ ] Verify a clean checkout supports `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, and `uv run ty check`.
-- [ ] Run an import smoke test with pytest. Importing aclorf must leave the network and AWS credentials untouched.
+- [x] Create the [repository layout](design.md#project-structure-and-boundaries) for Python 3.13 with uv, a lockfile, and no build backend.
+- [x] Verify a clean checkout supports `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, and `uv run ty check`.
+- [x] Run an import smoke test with pytest. Importing aclorf must leave the network and AWS credentials untouched.
+
+Verified in a fresh copy using Python 3.13.16. Locked sync, Ruff lint and format checks, ty, and pytest passed. The smoke test imports aclorf in a separate interpreter with temporary AWS paths and guards against network and credential file access.
 
 <a id="i002"></a>
 ## I002 — Configuration

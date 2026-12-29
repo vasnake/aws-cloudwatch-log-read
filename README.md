@@ -2,7 +2,19 @@
 
 aclorf is a local, read-only Model Context Protocol (MCP) server for AI agents. Each instance lets agents read and search one developer-selected CloudWatch log group without giving them AWS credentials. For example, an agent can investigate a failed Airflow task using logs from Amazon MWAA.
 
-**Project status** — v0.0.1 is in planning. The repository currently contains the design and [connectivity and search experiments](experiments/). The service is not yet implemented.
+**Project status** — v0.0.1 is in development. Project setup is complete. The [experiments](experiments/) run independently while the service is being built.
+
+## Development
+
+Run these commands from the repository root with uv installed. The project uses Python 3.13. The checks cover the application and automated tests and require no AWS credentials.
+
+```bash
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run ty check
+uv run pytest
+```
 
 ## Documentation
 

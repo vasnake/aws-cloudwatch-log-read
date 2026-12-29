@@ -1,0 +1,37 @@
+[project]
+name = "aclorf"
+version = "0.0.1"
+description = "Read-only MCP facade for a single AWS CloudWatch log group"
+readme = "README.md"
+requires-python = "==3.13.*"
+dependencies = [
+    "boto3>=1.35,<2",
+    "fastapi>=0.170,<1",
+    "mcp>=1.30,<2",
+    "pydantic>=2,<3",
+    "pyyaml>=6,<7",
+    "uvicorn>=0.58,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+    "ty",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+include = ["aclorf/**/*.py", "tests/**/*.py", "pyproject.toml"]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ty.src]
+include = ["aclorf", "tests"]
