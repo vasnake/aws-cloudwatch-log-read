@@ -8,7 +8,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | --- | --- | --- | --- |
 | [I001](#i001) | Project setup | — | Done |
 | [I002](#i002) | Configuration | I001 | Done |
-| [I003](#i003) | Query and response models | I002 | Planned |
+| [I003](#i003) | Query and response models | I002 | Done |
 | [I004](#i004) | CloudWatch access | I003 | Planned |
 | [I005](#i005) | Logging and errors | I002 | Planned |
 | [I006](#i006) | MCP tool | I003, I005 | Planned |
@@ -36,9 +36,11 @@ Verified with pytest, Ruff, and ty. Tests cover the example, defaults, overrides
 <a id="i003"></a>
 ## I003 — Query and response models
 
-- [ ] Validate UTC timestamps, exclusive end, event limits, and mutually exclusive message and stream selectors. Reject any request to override the log group.
-- [ ] Test pure conversions for millisecond bounds, literal ASCII escaping, pattern length after escaping, native filters, and unsupported input. Use the [search experiment](notes-v0.0.1.md#n015) as a source of cases.
-- [ ] Construct [self-contained pages](design.md#response-format) preserving event order, millisecond timestamps, verbatim messages, and a page-local stream dictionary.
+- [x] Validate UTC timestamps, exclusive end, event limits, and mutually exclusive message and stream selectors. Reject any request to override the log group.
+- [x] Test pure conversions for millisecond bounds, literal ASCII escaping, pattern length after escaping, native filters, and unsupported input. Use the [search experiment](notes-v0.0.1.md#n015) as a source of cases.
+- [x] Construct [self-contained pages](design.md#response-format) preserving event order, millisecond timestamps, verbatim messages, and a page-local stream dictionary.
+
+Verified offline with Ruff, ty, and pytest. The 62-test suite passed, including millisecond boundary cases, configured page sizes, escaped pattern limits, stream ID reuse, and empty pages with cursors.
 
 <a id="i004"></a>
 ## I004 — CloudWatch access
