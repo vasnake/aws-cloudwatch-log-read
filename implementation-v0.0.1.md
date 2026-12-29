@@ -10,7 +10,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | [I002](#i002) | Configuration | I001 | Done |
 | [I003](#i003) | Query and response models | I002 | Done |
 | [I004](#i004) | CloudWatch access | I003 | Done |
-| [I005](#i005) | Logging and errors | I002 | Planned |
+| [I005](#i005) | Logging and errors | I002 | Done |
 | [I006](#i006) | MCP tool | I003, I005 | Planned |
 | [I007](#i007) | Server and startup | I004, I006 | Planned |
 | [I008](#i008) | End-to-end verification and documentation | I007 | Planned |
@@ -54,9 +54,11 @@ Verified with Ruff, ty, and 72 passing tests with outbound Python socket connect
 <a id="i005"></a>
 ## I005 — Logging and errors
 
-- [ ] Implement [console logging and tracing](design.md#logging-and-request-tracing) and stable [tool errors](design.md#tool-errors). Test validation failures, denied access, and unexpected failures.
-- [ ] Verify concurrent requests have distinct trace IDs. Match each error ID to its logs and omit IDs from successful responses.
-- [ ] Check INFO summaries and DEBUG parameters. Verify logs exclude credentials, raw cursors, and retrieved event contents.
+- [x] Implement [console logging and tracing](design.md#logging-and-request-tracing) and stable [tool errors](design.md#tool-errors). Test validation failures, denied access, and unexpected failures.
+- [x] Verify concurrent requests have distinct trace IDs. Match each error ID to its logs and omit IDs from successful responses.
+- [x] Check INFO summaries and DEBUG parameters. Verify logs exclude credentials, raw cursors, and retrieved event contents.
+
+Verified with Ruff, ty, and 86 passing tests with warnings treated as errors. Tests cover concurrent validation failures, trace cleanup, log levels, sensitive fields, and error mapping. I006 will exercise the request scope through the MCP SDK.
 
 <a id="i006"></a>
 ## I006 — MCP tool

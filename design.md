@@ -42,7 +42,7 @@ Keep the application modules together in `aclorf/`. Use `__init__.py` as a packa
 | `cloudwatch.py` | Build CloudWatch queries, call the supplied boto3 client, and convert AWS pages into application results |
 | `models.py` | Define request and response data independently of HTTP and MCP |
 | `errors.py` | Define application errors and map failures to stable codes and safe messages |
-| `logging_config.py` | Configure console logging and manage request-scoped trace IDs |
+| `observability.py` | Configure console logging, manage request traces, and report timing and failures |
 
 ### HTTP and MCP
 
@@ -228,6 +228,8 @@ Generate a fresh UUIDv4 as `trace_id` for each incoming MCP request before valid
 At `INFO`, summarize each successful `search_logs` call with the tool name, event count, and elapsed milliseconds. For failed calls, record the error category and elapsed time with the same trace ID.
 
 At `DEBUG`, log the supplied tool parameters, including time bounds, stream selectors, search text or filter pattern, and page size. Escape control characters to keep each record on one line. Log only the presence of a cursor. Search terms may contain sensitive text, so enable DEBUG only when appropriate for the console destination.
+
+For `INTERNAL_ERROR`, include the exception type and traceback locations in a DEBUG record with the same trace ID. Omit exception messages, chained exceptions, source lines, and local variables.
 
 Never log AWS credentials or retrieved event contents. Keep SDK wire logging disabled even when aclorf runs at `DEBUG`.
 

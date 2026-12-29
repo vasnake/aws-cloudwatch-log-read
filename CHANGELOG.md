@@ -4,6 +4,7 @@
 
 ### Added
 
+- Console request logging, per-request trace IDs, and structured error responses with safe messages.
 - Read-only CloudWatch adapter for one configured log group with native pagination and offline SDK tests.
 - Search request validation, CloudWatch time and pattern conversions, and response pages with stream dictionaries.
 - YAML configuration loading with validated, immutable settings and an example configuration.

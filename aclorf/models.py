@@ -31,6 +31,10 @@ def literal_pattern(text: str) -> str:
     return f"%{body}%"
 
 
+class PageSizeError(ValueError):
+    """Requested page size exceeds the configured instance limit."""
+
+
 class SearchRequest(BaseModel):
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", hide_input_in_errors=True
@@ -64,7 +68,7 @@ class SearchRequest(BaseModel):
         if self.page_size is None:
             return limits.default_page_size
         if self.page_size > limits.max_page_size:
-            raise ValueError(
+            raise PageSizeError(
                 f"page_size exceeds the configured maximum of {limits.max_page_size}"
             )
         return self.page_size
