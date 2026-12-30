@@ -1,3 +1,5 @@
+# machine generated
+
 # aclorf v0.0.1 implementation plan
 
 Deliver one read-only `search_logs` tool over MCP Streamable HTTP. The [design](design.md) defines the service contract. The [task notes](notes-v0.0.1.md) record the experiments behind it.

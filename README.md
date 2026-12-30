@@ -1,6 +1,10 @@
+# machine generated
+
 # aclorf — AWS CloudWatch Logs Read Facade
 
-aclorf is a local, read-only Model Context Protocol (MCP) server for AI agents. Each instance lets agents read and search one developer-selected CloudWatch log group without giving them AWS credentials. For example, an agent can investigate a failed Airflow task using logs from Amazon MWAA.
+aclorf is a local, read-only Model Context Protocol (MCP) server for AI agents.
+Each service instance lets agents read and search one developer-selected CloudWatch log group without giving them AWS credentials.
+For example, an agent can investigate a failed Airflow task using logs from Amazon MWAA.
 
 **Project status** — v0.0.1 is in development. Configuration loading, search models, the CloudWatch adapter, request tracing, and error handling are available. See [example.yaml](config/example.yaml) for a sample configuration. The [experiments](experiments/) run independently while the service is being built.
 

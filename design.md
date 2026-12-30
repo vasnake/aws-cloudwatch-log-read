@@ -1,3 +1,5 @@
+# machine generated
+
 # aclorf design
 
 ## Read-only facade
