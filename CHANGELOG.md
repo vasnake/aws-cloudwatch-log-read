@@ -4,8 +4,11 @@
 
 ## Unreleased
 
+## 0.0.1 - 2026-12-30
+
 ### Added
 
+- Manual `curl` and `jq` examples for tool discovery, log searches, pagination, and error handling.
 - Codex connection instructions for local and Compose setups, verified against live CloudWatch logs with pagination.
 - Runnable FastAPI and Uvicorn service with a Streamable HTTP MCP endpoint at `/mcp`, configuration-based startup, and shutdown cleanup.
 - Read-only `search_logs` MCP tool with instance-specific page limits, structured results, and traceable errors.
