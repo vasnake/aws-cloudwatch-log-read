@@ -6,6 +6,7 @@
 
 ### Added
 
+- Read-only `search_logs` MCP tool with instance-specific page limits, structured results, and traceable errors.
 - Console request logging, per-request trace IDs, and structured error responses with safe messages.
 - Read-only CloudWatch adapter for one configured log group with native pagination and offline SDK tests.
 - Search request validation, CloudWatch time and pattern conversions, and response pages with stream dictionaries.

@@ -149,11 +149,11 @@ Every query requires a UTC start and end time. Apply the range to each event's t
 
 Return one bounded page per call. Enforce a server-side maximum even when the caller omits a page size. Never return all pages automatically. An empty page can still have a continuation cursor. Pagination ends when `next_cursor` is `null`.
 
-### Proposed MCP tool
+### MCP tool
 
 Use one tool, `search_logs`, backed by [CloudWatch FilterLogEvents](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html).
 
-| Input | Proposed behavior |
+| Input | Behavior |
 | --- | --- |
 | `begin` | Required UTC timestamp, inclusive |
 | `end` | Required UTC timestamp, exclusive and later than `begin` |
@@ -163,6 +163,8 @@ Use one tool, `search_logs`, backed by [CloudWatch FilterLogEvents](https://docs
 | `stream_prefix` | Optional stream name prefix. Mutually exclusive with `stream`. |
 | `page_size` | Defaults to `limits.default_page_size`. Reject values outside 1 through `limits.max_page_size`. |
 | `cursor` | Omit on the first call. For subsequent calls, repeat the query with the returned cursor. |
+
+The FastMCP tool starts tracing before validating raw arguments with `SearchRequest`. It runs the synchronous search in a worker thread. MCP clients receive structured JSON and equivalent text content. Tool failures set `isError` to true.
 
 Accept UTC timestamps ending in `Z` with up to millisecond precision. Convert the exclusive end to the last included millisecond for CloudWatch.
 
@@ -183,6 +185,10 @@ dag_id=compactions/run_id=scheduled__2026-12-28T17_15_00+00_00/task_id=compactio
 Use `dag_id=compactions/` as the prefix for all runs of this DAG. The trailing slash prevents matches on longer DAG IDs. A task across runs requires matching inside the stream name because the run ID comes before the task ID. This query is outside the scope of v0.0.1.
 
 #### Response format
+
+**MCP payload duplication.** aclorf sends the same result in `structuredContent` and as serialized JSON in a `content` text block. This follows the [MCP compatibility recommendation](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content) for clients that read only text. Large log pages can roughly double in size on the wire. We accept this overhead for local use in v0.0.1.
+
+The effect on model context depends on the client. For successful calls, [Codex CLI 0.180.0](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/models.rs#L2392-L2449) can prefer the structured result or discard equivalent JSON fallback text. Other clients may pass both copies to the model. Check client behavior before increasing page sizes.
 
 Each successful `search_logs` call returns a self-contained JSON page with three fields.
 

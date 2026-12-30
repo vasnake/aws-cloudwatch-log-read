@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-from collections.abc import Iterator
 from uuid import UUID
 
 import pytest
@@ -12,20 +11,7 @@ from aclorf.config import LimitsConfig, LoggingConfig
 from aclorf.models import LogEvent, SearchPage, SearchRequest
 from aclorf.observability import configure_logging, trace_search
 
-
-@pytest.fixture(autouse=True)
-def isolate_logger() -> Iterator[None]:
-    logger = logging.getLogger("aclorf")
-    handlers, level, propagate = logger.handlers, logger.level, logger.propagate
-    logger.handlers = []
-    try:
-        yield
-    finally:
-        for handler in logger.handlers:
-            handler.close()
-        logger.handlers = handlers
-        logger.setLevel(level)
-        logger.propagate = propagate
+pytestmark = pytest.mark.usefixtures("isolate_logger")
 
 
 def test_success_summary(capsys: pytest.CaptureFixture[str]) -> None:

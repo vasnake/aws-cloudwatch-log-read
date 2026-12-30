@@ -13,7 +13,7 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | [I003](#i003) | Query and response models | I002 | Done |
 | [I004](#i004) | CloudWatch access | I003 | Done |
 | [I005](#i005) | Logging and errors | I002 | Done |
-| [I006](#i006) | MCP tool | I003, I005 | Planned |
+| [I006](#i006) | MCP tool | I003, I005 | Done |
 | [I007](#i007) | Server and startup | I004, I006 | Planned |
 | [I008](#i008) | End-to-end verification and documentation | I007 | Planned |
 
@@ -65,9 +65,11 @@ Verified with Ruff, ty, and 86 passing tests with warnings treated as errors. Te
 <a id="i006"></a>
 ## I006 — MCP tool
 
-- [ ] Register only `search_logs` with FastMCP. Inject a fake search function to test the tool independently of AWS.
-- [ ] Verify MCP discovery, input validation, successful pages, and structured failures through the SDK. Check that invalid queries never reach the search function.
-- [ ] Verify each request receives its trace ID before validation, including a request missing a required timestamp.
+- [x] Register only `search_logs` with FastMCP. Inject a fake search function to test the tool independently of AWS.
+- [x] Verify MCP discovery, input validation, successful pages, and structured failures through the SDK. Check that invalid queries never reach the search function.
+- [x] Verify each request receives its trace ID before validation, including a request missing a required timestamp.
+
+Verified with Ruff, ty, and 96 tests with outbound Python socket connections blocked. Ten in-memory SDK cases covered discovery, pagination, strict argument validation, trace IDs, and structured failures. The HTTP endpoint remains in I007.
 
 <a id="i007"></a>
 ## I007 — Server and startup

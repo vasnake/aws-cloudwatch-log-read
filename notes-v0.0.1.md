@@ -31,7 +31,7 @@ Live CloudWatch access passed in [N013](#n013). The [agreed schema](design.md#co
 <a id="n005"></a>
 ## N005 — MCP tools
 
-Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. Review the [proposed search_logs tool](design.md#proposed-mcp-tool). Use only CloudWatch filtering in v0.0.1. The [live search experiment](#n015) confirmed the tested ASCII cases. Test validation errors for unsupported input during implementation. See [N014](#n014) for deferred work.
+Agreed on mandatory UTC event-time bounds, bounded pages, optional stream selection, and mutually exclusive literal and native CloudWatch message filters. See the [search_logs tool](design.md#mcp-tool). Use only CloudWatch filtering in v0.0.1. The [live search experiment](#n015) confirmed the tested ASCII cases. Test validation errors for unsupported input during implementation. See [N014](#n014) for deferred work.
 
 Agreed on [Option B](design.md#response-format). Each page has a stream dictionary, ordered event objects with verbatim messages, and a nullable continuation cursor. Use CloudWatch continuation tokens directly, returning one complete AWS page per call.
 
@@ -95,6 +95,8 @@ Offline tests passed for empty and nonempty pages, access denial, and a missing 
 
 <a id="n014"></a>
 ## N014 — Possible improvements
+
+Keep both MCP result representations in v0.0.1 for compatibility. Revisit [payload duplication](design.md#response-format) if network overhead becomes significant or another client sends both copies to the model.
 
 Revisit native CloudWatch quoted phrases for `text` after v0.0.1. Extend [N016](#n016) with Unicode, long inputs, embedded double quotes, and backslashes.
 
