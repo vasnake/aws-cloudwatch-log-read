@@ -1,15 +1,11 @@
-import os
-from collections.abc import Iterator
-from contextlib import closing
 from traceback import format_exception
 from unittest.mock import Mock
 
-import boto3
 import pytest
 from botocore.exceptions import EndpointConnectionError
 from botocore.stub import Stubber
 
-from aclorf.cloudwatch import CloudWatchError, CloudWatchReader
+from aclorf.cloudwatch import CloudWatchError, CloudWatchReader, LogsClient
 from aclorf.config import LimitsConfig
 from aclorf.models import SearchRequest
 
@@ -30,21 +26,10 @@ def query(**options: object) -> SearchRequest:
 
 @pytest.fixture
 def backend(
-    monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[tuple[CloudWatchReader, Stubber]]:
-    # Keep host profiles and credential providers out of the test session.
-    monkeypatch.setenv("AWS_CONFIG_FILE", os.devnull)
-    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", os.devnull)
-    monkeypatch.delenv("AWS_PROFILE", raising=False)
-    monkeypatch.delenv("AWS_DEFAULT_PROFILE", raising=False)
-    session = boto3.Session(
-        aws_access_key_id="offline",
-        aws_secret_access_key="test-secret",
-        region_name="us-east-1",
-    )
-    with closing(session.client("logs")) as client, Stubber(client) as stub:
-        yield CloudWatchReader(client, GROUP, LIMITS), stub
-        stub.assert_no_pending_responses()
+    stubbed_logs: tuple[LogsClient, Stubber],
+) -> tuple[CloudWatchReader, Stubber]:
+    client, stub = stubbed_logs
+    return CloudWatchReader(client, GROUP, LIMITS), stub
 
 
 @pytest.mark.parametrize(

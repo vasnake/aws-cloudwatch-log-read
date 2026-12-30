@@ -14,8 +14,8 @@ Keep task IDs stable when editing or reordering the plan. Update the status tabl
 | [I004](#i004) | CloudWatch access | I003 | Done |
 | [I005](#i005) | Logging and errors | I002 | Done |
 | [I006](#i006) | MCP tool | I003, I005 | Done |
-| [I007](#i007) | Server and startup | I004, I006 | Planned |
-| [I008](#i008) | End-to-end verification and documentation | I007 | Planned |
+| [I007](#i007) | Server and startup | I004, I006 | Done |
+| [I008](#i008) | End-to-end verification and documentation | I007 | Done |
 
 <a id="i001"></a>
 ## I001 — Project setup
@@ -74,13 +74,17 @@ Verified with Ruff, ty, and 96 tests with outbound Python socket connections blo
 <a id="i007"></a>
 ## I007 — Server and startup
 
-- [ ] Wire configuration, logging, boto3, FastMCP, FastAPI, and Uvicorn through `python -m aclorf --config PATH`. Keep synchronous AWS calls off the async event loop.
-- [ ] Test startup, shutdown, and binding failure. Listen only on the configured IP and port with no fallback.
-- [ ] Use an offline MCP client and stubbed AWS calls to verify initialization, discovery, search, pagination, and error handling through the mounted `/mcp` endpoint.
+- [x] Wire configuration, logging, boto3, FastMCP, FastAPI, and Uvicorn through `python -m aclorf --config PATH`. Keep synchronous AWS calls off the async event loop.
+- [x] Test startup, shutdown, and binding failure. Listen only on the configured IP and port with no fallback.
+- [x] Use an offline MCP client and stubbed AWS calls to verify initialization, discovery, search, pagination, and error handling through the mounted `/mcp` endpoint.
+
+Verified with 104 passing tests, including a Streamable HTTP client against the mounted application and a stubbed Logs client. A separate loopback smoke test confirmed discovery, validation errors, occupied-port failure, and graceful shutdown. No live AWS requests were made.
 
 <a id="i008"></a>
 ## I008 — End-to-end verification and documentation
 
-- [ ] Run Ruff, ty, and `uv run pytest --cov=aclorf`. Confirm the automated suite needs no live AWS connection.
-- [ ] On the developer host, verify a native Codex client can search the configured group through aclorf and follow a cursor. Record results in the task notes without copying log contents. Earlier [MCP](notes-v0.0.1.md#n012) and [AWS](notes-v0.0.1.md#n013) experiments tested these paths separately.
-- [ ] Update the [README](README.md) with verified setup, startup, client configuration, and trusted-network assumptions. Update the [changelog](CHANGELOG.md) with delivered functionality.
+- [x] Run Ruff, ty, and `uv run pytest --cov=aclorf`. Confirm the automated suite needs no live AWS connection.
+- [x] On the developer host, verify a native Codex client can search the configured group through aclorf and follow a cursor. Record results in the task notes without copying log contents. Earlier [MCP](notes-v0.0.1.md#n012) and [AWS](notes-v0.0.1.md#n013) experiments tested these paths separately.
+- [x] Update the [README](README.md) with verified setup, startup, client configuration, and trusted-network assumptions. Update the [changelog](CHANGELOG.md) with delivered functionality.
+
+Verified on 2026-12-30. [N017](notes-v0.0.1.md#n017) records native Codex discovery, live searches, pagination, and validation errors. Ruff, ty, and 104 tests passed with 100% statement coverage in the separate container environment. The automated test process blocked outbound Python socket connections.

@@ -147,3 +147,14 @@ Both live runs matched the expected event IDs in all eight cases against the sam
 Times are equal-weight averages of the eight per-case medians. Three cases changed which mode was faster between runs. This small sample gives no performance reason to switch to quoted phrases.
 
 Agreed to keep escaped regex for literal substring searches in v0.0.1. Further evaluation of quoted phrases is deferred to [N014](#n014).
+
+<a id="n017"></a>
+## N017 — Native Codex end-to-end verification
+
+On 2026-12-30, Codex CLI 0.180.0 in the Compose container connected to the host service at `http://172.20.0.1:8081/mcp` using an isolated Codex configuration and an ephemeral app-server thread. Native discovery found only `search_logs`. The client invoked it explicitly. Persistent Codex settings stayed unchanged.
+
+Both [N015](#n015) streams were still available. Exact stream and attempt-prefix searches returned 18 events each across four pages each at size 7. Exact searches at size 200 returned the same ordered timestamps and messages in two pages each. The client verified stream references and followed cursors to null. Literal and native regex searches matched the expected two and one events respectively. A request missing both timestamps returned `INVALID_REQUEST` with a trace ID.
+
+The operator reports three-day retention for this group. For future verification, select a recent window with known events, update the stream names and expected matches, and establish a new baseline. Historical counts depend on retention.
+
+Use a separate uv project environment inside the container when the checkout is shared. The host interpreter path in `.venv` was unavailable inside the container, causing uv to recreate that environment. The final offline checks used `UV_PROJECT_ENVIRONMENT="$HOME/.cache/aclorf/venv"`.

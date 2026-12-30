@@ -6,6 +6,8 @@
 
 ### Added
 
+- Codex connection instructions for local and Compose setups, verified against live CloudWatch logs with pagination.
+- Runnable FastAPI and Uvicorn service with a Streamable HTTP MCP endpoint at `/mcp`, configuration-based startup, and shutdown cleanup.
 - Read-only `search_logs` MCP tool with instance-specific page limits, structured results, and traceable errors.
 - Console request logging, per-request trace IDs, and structured error responses with safe messages.
 - Read-only CloudWatch adapter for one configured log group with native pagination and offline SDK tests.
